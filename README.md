@@ -271,6 +271,6 @@ Deploying to AWS (S3 + CloudFront + EC2): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.m
 ## Author
 
 **Rafat Momin** · Computer Engineering, Iowa State University
-[LinkedIn](https://linkedin.com/in/rafatmomin) · [GitHub](https://github.com/RafatMomin) · Email: _your-email@example.com_
+[LinkedIn](https://linkedin.com/in/rafatmomin) · [GitHub](https://github.com/RafatMomin) · Email: rafatmom@iastate.edu
 
 Licensed under the [MIT License](LICENSE).
