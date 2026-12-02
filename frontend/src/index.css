@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+video::cue {
+  background: rgba(0, 0, 0, 0.7);
+}
