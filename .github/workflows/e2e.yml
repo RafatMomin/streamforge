@@ -1,0 +1,57 @@
+name: E2E (ABR throttling)
+
+# Slow (~6 min): boots the full stack, encodes a 180 s test video, then runs the Playwright
+# playback and ABR network-throttling tests for HLS and DASH in Google Chrome.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install FFmpeg + matplotlib
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install matplotlib
+      - name: Start stack
+        run: |
+          cp .env.example .env
+          docker compose up --build -d --wait
+      - name: Generate and encode the ABR test video
+        run: |
+          python scripts/make_sample_video.py --duration 180 --out samples/abr_1080p_180s.mp4
+          python scripts/smoke_test.py samples/abr_1080p_180s.mp4 --title "ABR test pattern (180s)"
+      - name: Playwright (Google Chrome)
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chrome
+          npx playwright test playback.spec.ts abr.spec.ts
+      - name: Render ABR charts
+        if: always()
+        run: python scripts/plot_abr.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: abr-results
+          path: |
+            docs/results/
+            docs/images/abr-*.png
+            results/
+            tests/e2e/playwright-report/
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
