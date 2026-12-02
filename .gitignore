@@ -1,0 +1,53 @@
+# --- Secrets / local env ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Personal notes (kept out of the public repo) ---
+RESUME_NOTES.md
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Node ---
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+blob-report/
+
+# --- Media / generated samples (never commit large binaries) ---
+samples/
+*.mp4
+*.mov
+*.mkv
+*.m4s
+*.m3u8
+*.mpd
+/tmp/
+/results/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# test scratch
+backend/tests/.tmp/
