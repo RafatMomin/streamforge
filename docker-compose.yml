@@ -1,0 +1,137 @@
+# Local development stack. One command: `docker compose up --build`
+#   UI:        http://localhost:8080
+#   API docs:  http://localhost:8080/docs   (also http://localhost:8000/docs)
+#   S3:        http://localhost:8333        (SeaweedFS S3 gateway; used by presigned uploads)
+
+x-backend: &backend
+  env_file: .env
+  environment:
+    WORK_DIR: /work
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-streamforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-streamforge}
+      POSTGRES_DB: ${POSTGRES_DB:-streamforge}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # S3-compatible object storage for local dev (swap for AWS S3 with env vars only).
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.56
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    env_file: .env
+    ports:
+      - "${S3_PORT:-8333}:8333" # presigned browser uploads go straight here
+    volumes:
+      - ./infra/seaweedfs/entrypoint.sh:/entrypoint.sh:ro
+      - s3data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Sits between players and storage so the UI's network panel can throttle media delivery.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./infra/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      - "${TOXIPROXY_API_PORT:-8474}:8474" # used by scripts/throttle_demo.py
+    depends_on:
+      - seaweedfs
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    build:
+      context: ./backend
+      target: api
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  storage-init:
+    <<: *backend
+    build:
+      context: ./backend
+      target: api
+    command: ["python", "-m", "app.storage.init"]
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *backend
+    build:
+      context: ./backend
+      target: api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *backend
+    build:
+      context: ./backend
+      target: worker
+    volumes:
+      - workdata:/work
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+      toxiproxy:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:
+  workdata:

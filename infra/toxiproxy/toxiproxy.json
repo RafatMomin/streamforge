@@ -1,0 +1,8 @@
+[
+  {
+    "name": "media",
+    "listen": "0.0.0.0:8666",
+    "upstream": "seaweedfs:8333",
+    "enabled": true
+  }
+]
