@@ -11,7 +11,9 @@
 ![FFmpeg](https://img.shields.io/badge/ffmpeg-7-007808?logo=ffmpeg&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
 
-![StreamForge demo: playing a video, throttling the network to 500 kbps, ABR dropping to 360p and recovering](docs/images/demo.gif)
+![StreamForge demo: Sintel starts on a throttled ~500 kbps link at low quality, ABR climbs to 1080p when bandwidth returns, then manual 360p / 1080p locks](docs/images/demo.gif)
+
+<sub>Demo: the <i>Sintel</i> trailer starts on a throttled ~500 kbps link (ABR picks a low rendition), bandwidth is restored (ABR climbs to 1080p on its own), then the quality is locked to 360p and 1080p by hand. Recorded with Playwright from the real app.</sub>
 
 </div>
 
@@ -21,6 +23,30 @@ referenced by both an HLS master playlist and a DASH manifest**. A React player 
 **hls.js** and **dash.js** behind a single adapter, shows live ABR telemetry, and can throttle
 its own media path through Toxiproxy so you can watch adaptive bitrate react in real time.
 Playwright tests drive Chrome through a bandwidth profile and the charts below come from those runs.
+
+## See the ladder: same frame, four qualities
+
+The *Sintel* trailer (52 s, 1080p24) was uploaded through the app and encoded in **9.0 s
+(5.8× realtime)**. These are frames pulled from the HLS renditions the pipeline actually produced,
+upscaled to 1080p the way a full-screen player would show them:
+
+![The same Sintel frame from the 360p, 480p, 720p and 1080p renditions](docs/images/quality-ladder.png)
+
+<table>
+<tr>
+<td width="55%"><img src="docs/images/quality-zoom.gif" alt="Zoomed crop cycling 360p, 480p, 720p, 1080p"></td>
+<td>Zoomed into the highlighted box: beard strands and skin texture are smeared at
+<b>360p · 800 kbps</b> and sharp at <b>1080p · 5 Mbps</b>. That is the trade the player makes
+every few seconds: when bandwidth drops it accepts the soft image instead of freezing.
+<br><br>Regenerate with <code>python scripts/quality_compare.py --title Sintel --at 13</code>.</td>
+</tr>
+</table>
+
+![Side-by-side zoomed crops at each rendition](docs/images/quality-zoom.png)
+
+<sub><i>Sintel</i> © copyright Blender Foundation | <a href="https://durian.blender.org">durian.blender.org</a>, licensed under
+<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. The video itself is not
+stored in this repository; download it from the Blender Foundation to reproduce.</sub>
 
 ## Features
 
@@ -127,7 +153,14 @@ python scripts/make_sample_video.py && python scripts/smoke_test.py samples/samp
 ```
 
 The last line generates a 60 s 1080p test pattern, uploads it, waits for the job, verifies both
-manifests, and prints a `watch:` link. Or just drag any video onto the Upload page.
+manifests, and prints a `watch:` link. Or just drag any video onto the Upload page: phone clips
+(including portrait and iPhone HEVC `.mov`), screen recordings, anything up to 2 GB.
+
+To reproduce the Sintel showcase:
+```bash
+curl -L -o samples/sintel.mp4 https://download.blender.org/durian/trailer/sintel_trailer-1080p.mp4
+python scripts/smoke_test.py samples/sintel.mp4 --title "Sintel (Blender Foundation) trailer"
+```
 
 `make help` lists everything else (`make test`, `make lint`, `make e2e`, `make throttle-demo` …).
 
@@ -139,6 +172,7 @@ On an Intel i7-13700K (Docker Desktop/WSL2, 16 vCPUs), `FFMPEG_PRESET=veryfast`:
 |---|---|---|---|---|
 | 60 s 1080p30 | 11.35 s (median of 5; range 11.1–13.2) | 5.3× realtime | 14.0 s | 60 segments, 142 files, 77 MB |
 | 180 s 1080p30 | 33.9 s (median of 3; range 32.5–38.9) | 5.3× realtime | ~40 s | 180 segments, 382 files |
+| 52 s 1080p24 (*Sintel* trailer, real film) | 9.0 s (1 run) | 5.8× realtime | — | 56 segments |
 
 ## API overview
 
