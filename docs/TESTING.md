@@ -88,16 +88,19 @@ Knobs: `ABR_VIDEO_ID`, `ABR_PHASE_SECONDS`, `ABR_MAX_STALL_SECONDS`, `BASE_URL`,
 | | dash.js | hls.js |
 |---|---|---|
 | Top rendition on 20 Mbps | 1080p | 1080p |
-| Switch-down decision after 20→1.5 Mbps | 14.3 s | 20.6 s |
-| Lower rendition on screen | 38.5 s | 34.5 s |
+| Switch-down decision after 20→1.5 Mbps | 14.3 s | 18.0 s |
+| Lower rendition on screen | 38.5 s | 34.9 s |
 | Lowest rendition downloaded at 400 kbps | 360p | 360p |
-| Recovery decision after 400k→20 Mbps | 0.7 s | 2.3 s |
-| Higher rendition on screen | 6.3 s | 14.2 s |
-| Stalls | 1 (1.47 s) | 3 (5.17 s total, longest 4.36 s) |
+| Recovery decision after 400k→20 Mbps | 0.7 s | 2.2 s |
+| Higher rendition on screen | 6.4 s | 18.2 s |
+| Stalls | 1 (1.16 s) | 3 (1.15 s total, longest 0.56 s) |
+
+From the final run on a fresh clone. An earlier run gave the same dash.js numbers (±0.1 s);
+hls.js varied more (decision 20.6 s, on screen 34.5 s / 14.2 s, stalls 5.17 s total).
 
 Why the decision takes 14–21 s: when the link drops, each player holds ~30 s of buffered 1080p and
 is idle (buffer full). Its estimate only changes when the next 4 s 1080p segment (~2.6 MB) finishes,
-which takes ~14 s at 1.5 Mbps; in this run dash.js committed to the lower rendition ~6 s before
+which takes ~14 s at 1.5 Mbps; in these runs dash.js committed to the lower rendition 4–6 s before
 hls.js. The on-screen switch then waits for buffered 1080p to play out. A smaller buffer target or shorter
 segments shorten this at the cost of more rebuffering risk on noisy links.
 

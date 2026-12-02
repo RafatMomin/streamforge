@@ -96,8 +96,12 @@ stalls. Raw timelines: [`docs/results/`](docs/results). Reproduce with `make e2e
 
 | Player (protocol) | Switch-down decided | Lower quality on screen | Recovery decided | Higher quality on screen | Stalls (total) |
 |---|---|---|---|---|---|
-| dash.js (DASH) | 14.3 s after drop | 38.5 s | 0.7 s after recovery | 6.3 s | 1 (1.47 s) |
-| hls.js (HLS)   | 20.6 s after drop | 34.5 s | 2.3 s after recovery | 14.2 s | 3 (5.17 s) |
+| dash.js (DASH) | 14.3 s after drop | 38.5 s | 0.7 s after recovery | 6.4 s | 1 (1.16 s) |
+| hls.js (HLS)   | 18.0 s after drop | 34.9 s | 2.2 s after recovery | 18.2 s | 3 (1.15 s total) |
+
+Numbers are from the final run on a fresh clone. dash.js was stable across runs (identical to
+±0.1 s in an earlier run); hls.js varied more (switch-down decision 18.0 vs 20.6 s, total
+stall 1.15 vs 5.17 s).
 
 ![DASH ABR timeline](docs/images/abr-dash.png)
 ![HLS ABR timeline](docs/images/abr-hls.png)
@@ -133,8 +137,8 @@ On an Intel i7-13700K (Docker Desktop/WSL2, 16 vCPUs), `FFMPEG_PRESET=veryfast`:
 
 | Source | Encode (4 renditions, 1 FFmpeg pass) | Speed | Whole job (download → ready) | Output |
 |---|---|---|---|---|
-| 60 s 1080p30 | 11.4 s | 5.3× realtime | 14.6 s | 60 segments, 142 files, 77 MB |
-| 180 s 1080p30 | 35.6 s | 5.1× realtime | 42.3 s | 180 segments |
+| 60 s 1080p30 | 11.35 s (median of 5; range 11.1–13.2) | 5.3× realtime | 14.0 s | 60 segments, 142 files, 77 MB |
+| 180 s 1080p30 | 33.9 s (median of 3; range 32.5–38.9) | 5.3× realtime | ~40 s | 180 segments, 382 files |
 
 ## API overview
 
