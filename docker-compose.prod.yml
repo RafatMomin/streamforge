@@ -1,0 +1,88 @@
+# Production-style stack for a single host (e.g. one EC2 instance) using real AWS S3.
+# No local object storage and no Toxiproxy. See docs/DEPLOYMENT.md.
+#
+#   cp .env.example .env.prod   # then edit: S3_* empty endpoint, real bucket, CloudFront URL...
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Credentials: prefer an EC2 instance profile (IAM role) and leave AWS_ACCESS_KEY_ID unset.
+
+x-backend: &backend
+  env_file: .env.prod
+  environment:
+    APP_ENV: production
+    WORK_DIR: /work
+    S3_ENDPOINT_URL: "" # empty = real AWS S3
+    S3_PUBLIC_ENDPOINT_URL: ""
+    TOXIPROXY_ENABLED: "false"
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: .env.prod
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    build: { context: ./backend, target: api }
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *backend
+    build: { context: ./backend, target: api }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *backend
+    build: { context: ./backend, target: worker }
+    volumes:
+      - workdata:/work
+    deploy:
+      resources:
+        limits: { cpus: "3.5", memory: 6g }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  frontend:
+    build: { context: ./frontend }
+    environment:
+      # Media is served by S3/CloudFront (MEDIA_PUBLIC_BASE_URL); /media is unused, so point the
+      # template's media upstream at the API just to keep nginx config valid.
+      MEDIA_UPSTREAM: api:8000
+      MEDIA_HOST: api
+    ports:
+      - "80:8080"
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  workdata:
