@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import mimetypes
 import uuid
 from typing import Annotated, Any
 
@@ -41,8 +40,23 @@ ERRORS: dict[int | str, dict[str, Any]] = {
 }
 
 
+# Explicit table: Python's mimetypes depends on the host OS registry, and Linux images don't know
+# .mkv, so an upload that worked on Windows would be rejected in the Docker container.
+VIDEO_EXTENSIONS = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".mov": "video/quicktime",
+    ".mkv": "video/x-matroska",
+    ".webm": "video/webm",
+    ".avi": "video/x-msvideo",
+    ".mpeg": "video/mpeg",
+    ".mpg": "video/mpeg",
+}
+
+
 def _resolve_content_type(filename: str, declared: str | None, settings: Settings) -> str:
-    candidates = [declared or "", mimetypes.guess_type(filename)[0] or ""]
+    ext = ("." + filename.rsplit(".", 1)[-1].lower()) if "." in filename else ""
+    candidates = [declared or "", VIDEO_EXTENSIONS.get(ext, "")]
     for ct in candidates:
         if ct in settings.allowed_content_types:
             return ct

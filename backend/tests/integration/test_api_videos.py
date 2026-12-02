@@ -55,13 +55,21 @@ async def test_upload_rejects_unsupported_type(client):
     assert "video/mp4" in err["details"]["allowed"]
 
 
-async def test_upload_guesses_type_from_extension(client):
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("movie.mkv", "video/x-matroska"),
+        ("IMG_0001.MOV", "video/quicktime"),
+        ("clip.m4v", "video/mp4"),
+    ],
+)
+async def test_upload_guesses_type_from_extension(client, name, expected):
     r = await client.post(
         "/api/v1/videos/upload",
-        files={"file": ("movie.mkv", b"x" * 100, "application/octet-stream")},
+        files={"file": (name, b"x" * 100, "application/octet-stream")},
     )
     assert r.status_code == 201
-    assert r.json()["content_type"] == "video/x-matroska"
+    assert r.json()["content_type"] == expected
 
 
 async def test_upload_rejects_empty_file(client):

@@ -2,7 +2,7 @@
 
 | Layer | Tool | Where | Count |
 |---|---|---|---|
-| Backend unit + integration | pytest, pytest-asyncio, httpx, moto, **real FFmpeg** | `backend/tests` | 130 tests, 93% line coverage |
+| Backend unit + integration | pytest, pytest-asyncio, httpx, moto, **real FFmpeg** | `backend/tests` | 132 tests, 93% line coverage |
 | Frontend | Vitest + React Testing Library | `frontend/tests` | 42 tests |
 | End-to-end | Playwright (Google Chrome) | `tests/e2e` | 5 tests (+ demo recorder) |
 

@@ -245,7 +245,7 @@ More: [docs/API.md](docs/API.md).
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Backend (pytest) | 130 tests · 93% line coverage | ladder selection, state machine, FFmpeg command builder, progress parsing, packaging, key layout, config, API endpoints & error paths, **upload → job → READY with real FFmpeg**, keyframe alignment, cancel mid-encode, retries |
+| Backend (pytest) | 132 tests · 93% line coverage | ladder selection, state machine, FFmpeg command builder, progress parsing, packaging, key layout, config, API endpoints & error paths, **upload → job → READY with real FFmpeg**, keyframe alignment, cancel mid-encode, retries |
 | Frontend (Vitest) | 42 tests | quality selector, hls.js / dash.js adapters (mocked engines), `usePlayer` hook, upload flow states, pages, API client |
 | End-to-end (Playwright, Chrome) | 5 tests | HLS + DASH playback, manual/auto quality, ABR under throttling (both protocols) |
 
